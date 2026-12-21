@@ -34,6 +34,27 @@ print(mean_absolute_error([10, 12, 14], [9, 14, 14]))
 
 Both functions accept non-empty, one-dimensional numeric inputs representable by NumPy integer or floating dtypes up to 64 bits, and boolean arrays. They reject NaN, infinity, masked observations, strings, and matrices. Pairing is positional. Align sample IDs before scoring.
 
+## Align separate exports by sample ID
+
+Equal lengths do not prove that rows correspond. When labels and predictions come from separate files, check for duplicate IDs **before** converting rows to dictionaries, then require the same IDs on both sides. The validator checks the values you pass in; it cannot detect that two equally long inputs are in different orders.
+
+```python
+from ml_metrics import binary_report
+
+labels = {"a": 1, "b": 0}
+predictions = {"b": 0, "a": 1}  # Same IDs, different order
+
+print(binary_report(list(labels.values()), list(predictions.values())).accuracy)
+# 0.0
+
+if labels.keys() != predictions.keys():
+    raise ValueError("Sample IDs differ between labels and predictions")
+
+aligned = [predictions[sample_id] for sample_id in labels]
+print(binary_report(list(labels.values()), aligned).accuracy)
+# 1.0
+```
+
 ## Verification
 
 The tests compare valid batches with scikit-learn’s accuracy, confusion matrix, and mean absolute error. Separate fixtures check false-positive versus false-negative orientation, single-class batches, unequal lengths, and invalid inputs on either side.
